@@ -99,12 +99,16 @@ data/
 | File | Description |
 |---|---|
 | `longevity_config.py` | Paths for the combined DS + RC data and outputs |
-| `longevity_muan.py` | Data loading (DS + RC; ages 50–110), cohort summary (Table 1 values), Bray-Curtis PERMANOVA (Table 2 F and P; PERMDISP not included), alpha diversity (Fig. S2), RC vs DS 60+ differential abundance statistics, enterotypes (Fig. S3), PCoA (Fig. S1) |
-| `longevity_table_s1.py` | Table S1: 153 genera at ≥10% prevalence, CLR (pseudocount 1e-6), Mann-Whitney with BH-FDR, Cliff's delta, prevalence by group |
-| `longevity_fig1.py` | Fig. 1: age distribution of DS and RC (density histograms); also prints the female share per cohort and the sex chi-square test reported in the text |
-| `longevity_fig2.py` | Fig. 2: top 25 differentially abundant genera (CLR difference and Cliff's δ panels); † marks genera with opposite sign by ANCOM-BC2 (run `longevity_ancombc2.py` first) |
+| `longevity_muan.py` | Data loading (DS + RC; ages 50–110), cohort summary (Table 1 values), Bray-Curtis PERMANOVA (Table 2 F and P; PERMDISP not included), unrarefied alpha diversity (Fig. S2 of the first submission), RC vs DS 60+ differential abundance statistics, enterotypes (figure of the first submission; dropped in revision 1), PCoA (Fig. S1) |
+| `longevity_table_s1.py` | Table S1: 153 genera at ≥10% prevalence, CLR (pseudocount 1e-6), Mann-Whitney with BH-FDR, Cliff's delta with bootstrap 95% CI, prevalence by group, and % of 100 rarefactions with q < 0.05 (run `longevity_da_rarefied.py` first) |
+| `longevity_fig1.py` | Fig. 1: age distribution of DS and RC (histograms of participant counts, 5-year bins); also prints the female share per cohort and the sex chi-square test reported in the text |
+| `longevity_fig2.py` | Fig. 2: top 25 differentially abundant genera (CLR difference and Cliff's δ with bootstrap 95% CIs; panel C: % of rarefactions with q < 0.05, from `longevity_da_rarefied.py`); † marks genera with opposite sign by ANCOM-BC2 (run `longevity_ancombc2.py` first) |
 | `longevity_fig3.py` | Fig. 3: CLR box plots of 14 key genera across DS young, DS 60+ and RC (5 × 3 grid) |
-| `longevity_sensitivity.py` | Table S5 sensitivity analyses on the fixed 153-genus set: (i) ages 60–69 with PERMANOVA, (iii) sex-stratified tests and cohort × sex interaction for the RC-enriched key genera, (iv) shared sampling years 2022 + 2024, (v) rarefaction to 10,000 genus-classified reads, (vi) exclusion of the non-rural sites |
+| `longevity_sensitivity.py` | Table S5 sensitivity analyses on the fixed 153-genus set: (i) ages 60–69 with PERMANOVA, (iii) sex-stratified tests and cohort × sex interaction for the RC-enriched key genera, (iv) shared sampling years 2022 + 2024, (v) rarefaction to 10,000 genus-classified reads (single draw), (vi) exclusion of the non-rural sites, (vii) exclusion of samples with < 1,000 reads |
+| `longevity_alpha_rarefied.py` | Sequencing depth per sample and group; Shannon and observed richness after 100 rarefactions (10,000 and 5,000 reads; genus and ASV level); depth-adjusted OLS on unrarefied richness |
+| `longevity_da_rarefied.py` | Primary differential abundance test repeated on 100 rarefactions to 10,000 genus-classified reads: per-genus % of draws with q < 0.05, median q and δ; depth-adjusted OLS check on unrarefied CLR |
+| `longevity_figS2_depth.py` | Fig. S2: sequencing depth by group and rarefied alpha diversity (run `longevity_alpha_rarefied.py` first) |
+| `longevity_figS3_volcano.py` | Fig. S3: volcano plot of all 153 genera (Cliff's δ vs q), ringed if significant in ≥ 50% of rarefactions |
 | `longevity_table_s4.py` | Table S4: Spearman correlations of 16 food-group frequencies (2025 FFQ) with the CLR abundance of 11 genera in the 2025 RC subset (n = 145), BH-FDR across 176 tests; its output feeds the Fig. S4 heatmap in `longevity_extra.py` |
 | `longevity_table_s2.py` | Table S2: residential distribution of the DS cohort from registration addresses (explicit classification rules; aggregate counts only) |
 | `longevity_table3.py` | Table 3: 2025 food frequency questionnaire (at least weekly / daily / twice daily, by explicit frequency codes), 2022 smoking and alcohol, 2022–2024 exercise, with completion rates |
@@ -125,7 +129,13 @@ cd /path/to/kme-microbiome-analysis
 # Cohort summary, diversity, PERMANOVA, enterotypes, DA statistics
 python -m ml.longevity_muan
 
-# Table S1 and Fig. 3
+# Depth and rarefaction (before Table S1, Figs. 2, S2, S3)
+python -m ml.longevity_alpha_rarefied
+python -m ml.longevity_da_rarefied
+python -m ml.longevity_figS2_depth
+python -m ml.longevity_figS3_volcano
+
+# Table S1 and Figs. 1–3
 python -m ml.longevity_table_s1
 python -m ml.longevity_fig3
 python -m ml.longevity_fig1
