@@ -5,16 +5,17 @@ All analyses reuse the fixed set of 153 genera (>=10% prevalence across all
 2,084 samples) with BH-FDR across those 153 tests, Mann-Whitney U on CLR
 (pseudocount 1e-6), RC vs DS adults aged 60+ unless stated:
 
-  (i)   age restriction to 60-69 (+ Bray-Curtis PERMANOVA)
-  (iii) sex-stratified tests and cohort x sex interaction (OLS on CLR)
-  (iv)  restriction to the sampling years shared by both cohorts (2022, 2024)
-  (v)   rarefaction to 10,000 genus-classified reads without replacement
-        (one random draw; counts vary by a few genera between seeds — the
+  (i)   rarefaction to 10,000 genus-classified reads without replacement
+        (here one random draw; counts vary by a few genera between seeds - the
         100-draw version reported in the revised manuscript is longevity_da_rarefied.py)
-  (vi)  exclusion of the non-rural RC sites (Geumnam-dong, Nampyeong-eup)
-  (vii) exclusion of RC samples with < MIN_DEPTH reads (no DS sample is that shallow)
+  (ii)  exclusion of RC samples with < MIN_DEPTH reads (no DS sample is that shallow)
+  (iii) age restriction to 60-69 (+ Bray-Curtis PERMANOVA)
+  (v)   sex-stratified tests and cohort x sex interaction (OLS on CLR)
+  (vi)  restriction to the sampling years shared by both cohorts (2022, 2024)
+  plus  exclusion of the non-rural RC sites (Geumnam-dong, Nampyeong-eup;
+        reported in the Methods, not in Table S5)
 
-(ii) ANCOM-BC2 is in longevity_ancombc2.py.
+(iv) ANCOM-BC2 is in longevity_ancombc2.py. Numbering follows revision 1.
 
 Usage (set paths in ml/longevity_config.py first):
     cd /path/to/kme-microbiome-analysis
@@ -109,7 +110,7 @@ def rarefy(counts, depth, seed):
 # ===================================================================
 
 def age_restricted(meta, genus_rel, genus_clr, genera, primary_sig):
-    """(i) RC and DS both restricted to ages 60-69."""
+    """(iii) RC and DS both restricted to ages 60-69."""
     rc = meta.index[(meta["cohort"] == "Muan") & meta["age"].between(60, 69)]
     ds = meta.index[(meta["cohort"] == "DS") & meta["age"].between(60, 69)]
     df = mw_da(genus_clr, rc, ds, genera)
@@ -121,20 +122,20 @@ def age_restricted(meta, genus_rel, genus_clr, genera, primary_sig):
     n, k = len(idx), 2
     r2 = f_stat * (k - 1) / (f_stat * (k - 1) + (n - k))
 
-    res = summarize("(i) Age restriction 60-69", df, primary_sig, len(ds), len(rc))
+    res = summarize("(iii) Age restriction 60-69", df, primary_sig, len(ds), len(rc))
     res.update({"permanova_F": f_stat, "permanova_P": p_perm, "permanova_R2_pct": 100 * r2})
     return res, df
 
 
 def sex_stratified(meta, genus_clr, groups, genera, primary_df, primary_sig):
-    """(iii) Separate tests in women and men, plus cohort x sex interaction
+    """(v) Separate tests in women and men, plus cohort x sex interaction
     for the key genera enriched in RC."""
     results, tables = [], {}
     for sex, label in [("F", "women"), ("M", "men")]:
         rc = groups.index[(groups == "RC elderly") & (meta["sex"] == sex)]
         ds = groups.index[(groups == "DS elderly") & (meta["sex"] == sex)]
         df = mw_da(genus_clr, rc, ds, genera)
-        results.append(summarize(f"(iii) Sex-stratified ({label})", df, primary_sig, len(ds), len(rc)))
+        results.append(summarize(f"(v) Sex-stratified ({label})", df, primary_sig, len(ds), len(rc)))
         tables[label] = df
 
     # Interaction: CLR ~ cohort * sex among RC + DS 60+ with known sex
@@ -153,17 +154,17 @@ def sex_stratified(meta, genus_clr, groups, genera, primary_df, primary_sig):
 
 
 def shared_years(meta, genus_clr, groups, genera, primary_sig):
-    """(iv) Only samples from sampling years present in both cohorts."""
+    """(vi) Only samples from sampling years present in both cohorts."""
     year = pd.Series(meta.index.str.split("_").str[0], index=meta.index)
     in_years = year.isin(SHARED_YEARS)
     rc = groups.index[(groups == "RC elderly") & in_years]
     ds = groups.index[(groups == "DS elderly") & in_years]
     df = mw_da(genus_clr, rc, ds, genera)
-    return summarize("(iv) Shared years (2022+2024)", df, primary_sig, len(ds), len(rc)), df
+    return summarize("(vi) Shared years (2022+2024)", df, primary_sig, len(ds), len(rc)), df
 
 
 def rarefied(meta, groups, genera, primary_df, primary_sig):
-    """(v) Rarefy genus-classified reads to 10,000, then repeat the test."""
+    """(i) Rarefy genus-classified reads to 10,000, then repeat the test."""
     counts = load_genus_counts().drop(columns="Unclassified", errors="ignore")
     counts = counts.loc[counts.index.intersection(meta.index)]
     rare = rarefy(counts, RAREFY_DEPTH, RANDOM_STATE)
@@ -173,7 +174,7 @@ def rarefied(meta, groups, genera, primary_df, primary_sig):
     ds = groups.index[(groups == "DS elderly")].intersection(rare.index)
     df = mw_da(rare_clr, rc, ds, [g for g in genera if g != "Unclassified"])
 
-    res = summarize("(v) Rarefaction (10,000 reads)", df, primary_sig, len(ds), len(rc))
+    res = summarize("(i) Rarefaction (10,000 reads, single draw)", df, primary_sig, len(ds), len(rc))
     lost = primary_sig - set(df.loc[df["q_value"] < 0.05, "genus"])
     delta = primary_df.set_index("genus").loc[sorted(lost), "cliffs_delta"].abs()
     res.update({"rc_excluded": int((groups == "RC elderly").sum() - len(rc)),
@@ -183,13 +184,13 @@ def rarefied(meta, groups, genera, primary_df, primary_sig):
 
 
 def non_rural_excluded(meta, genus_clr, groups, genera, primary_df, primary_sig):
-    """(vi) Drop RC participants from the urban/town sites."""
+    """Drop RC participants from the urban/town sites."""
     region = pd.read_csv(SAMPLE_GROUPS, index_col="sample_id")["region"]
     rural = ~region.reindex(meta.index).isin(NON_RURAL_SITES)
     rc = groups.index[(groups == "RC elderly") & rural]
     ds = groups.index[groups == "DS elderly"]
     df = mw_da(genus_clr, rc, ds, genera)
-    res = summarize("(vi) Non-rural sites excluded", df, primary_sig, len(ds), len(rc))
+    res = summarize("Non-rural sites excluded", df, primary_sig, len(ds), len(rc))
     # Effect-size stability for the primary 70
     m = primary_df[primary_df["genus"].isin(primary_sig)].merge(df, on="genus", suffixes=("", "_sub"))
     res["clr_diff_corr_primary70"] = float(np.corrcoef(m["clr_diff"], m["clr_diff_sub"])[0, 1])
@@ -198,13 +199,13 @@ def non_rural_excluded(meta, genus_clr, groups, genera, primary_df, primary_sig)
 
 
 def min_depth(meta, genus_clr, groups, genera, primary_df, primary_sig):
-    """(vii) Unrarefied primary test after dropping samples below MIN_DEPTH reads."""
+    """(ii) Unrarefied primary test after dropping samples below MIN_DEPTH reads."""
     depth = load_genus_counts().sum(axis=1).reindex(meta.index)
     ok = depth >= MIN_DEPTH
     rc = groups.index[(groups == "RC elderly") & ok]
     ds = groups.index[(groups == "DS elderly") & ok]
     df = mw_da(genus_clr, rc, ds, genera)
-    res = summarize(f"(vii) Samples with < {MIN_DEPTH:,} reads excluded", df, primary_sig, len(ds), len(rc))
+    res = summarize(f"(ii) Samples with < {MIN_DEPTH:,} reads excluded", df, primary_sig, len(ds), len(rc))
     m = primary_df[primary_df["genus"].isin(primary_sig)].merge(df, on="genus", suffixes=("", "_sub"))
     res.update({"rc_excluded": int((groups == "RC elderly").sum() - len(rc)),
                 "ds_excluded": int((groups == "DS elderly").sum() - len(ds)),

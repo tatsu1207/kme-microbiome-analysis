@@ -104,7 +104,7 @@ data/
 | `longevity_fig1.py` | Fig. 1: age distribution of DS and RC (histograms of participant counts, 5-year bins); also prints the female share per cohort and the sex chi-square test reported in the text |
 | `longevity_fig2.py` | Fig. 2: top 25 differentially abundant genera (CLR difference and Cliff's δ with bootstrap 95% CIs; panel C: % of rarefactions with q < 0.05, from `longevity_da_rarefied.py`); † marks genera with opposite sign by ANCOM-BC2 (run `longevity_ancombc2.py` first) |
 | `longevity_fig3.py` | Fig. 3: CLR box plots of 14 key genera across DS young, DS 60+ and RC (5 × 3 grid) |
-| `longevity_sensitivity.py` | Table S5 sensitivity analyses on the fixed 153-genus set: (i) ages 60–69 with PERMANOVA, (iii) sex-stratified tests and cohort × sex interaction for the RC-enriched key genera, (iv) shared sampling years 2022 + 2024, (v) rarefaction to 10,000 genus-classified reads (single draw), (vi) exclusion of the non-rural sites, (vii) exclusion of samples with < 1,000 reads |
+| `longevity_sensitivity.py` | Table S5 sensitivity analyses on the fixed 153-genus set: (i) rarefaction to 10,000 genus-classified reads (single draw; the reported 100 draws are in `longevity_da_rarefied.py`), (ii) exclusion of samples with < 1,000 reads, (iii) ages 60–69 with PERMANOVA, (v) sex-stratified tests and cohort × sex interaction for the RC-enriched key genera, (vi) shared sampling years 2022 + 2024; plus exclusion of the non-rural sites (Methods) |
 | `longevity_alpha_rarefied.py` | Sequencing depth per sample and group; Shannon and observed richness after 100 rarefactions (10,000 and 5,000 reads; genus and ASV level); depth-adjusted OLS on unrarefied richness |
 | `longevity_da_rarefied.py` | Primary differential abundance test repeated on 100 rarefactions to 10,000 genus-classified reads: per-genus % of draws with q < 0.05, median q and δ; depth-adjusted OLS check on unrarefied CLR |
 | `longevity_figS2_depth.py` | Fig. S2: sequencing depth by group and rarefied alpha diversity (run `longevity_alpha_rarefied.py` first) |
@@ -113,8 +113,9 @@ data/
 | `longevity_table_s2.py` | Table S2: residential distribution of the DS cohort from registration addresses (explicit classification rules; aggregate counts only) |
 | `longevity_table3.py` | Table 3: 2025 food frequency questionnaire (at least weekly / daily / twice daily, by explicit frequency codes), 2022 smoking and alcohol, 2022–2024 exercise, with completion rates |
 | `longevity_table2.py` | Table 2: Bray-Curtis PERMANOVA (F, R², P; 999 permutations) for cohort, sex, age group and the restricted cohort comparisons, plus PERMDISP (distance to spatial median) for the three cohort comparisons; requires scikit-bio |
+| `longevity_permanova_rarefied.py` | The three cohort comparisons of Table 2 repeated on 5 rarefactions to 10,000 reads, and on unrarefied data for the same samples (slow: PERMDISP on full distance matrices) |
 | `longevity_fiber_index.py` | Composite fiber-degrader index (summed relative abundance of 10 genera; 7-genus version without the DS-60+ outlier genera): RC vs DS 60+ and in the 60–69 subset (Mann-Whitney, Cohen's d), plus within-RC Spearman correlations with summed lactobacilli |
-| `longevity_ancombc2.py` | (ii) ANCOM-BC2 with sex as covariate (Table S3) and its agreement with the Mann-Whitney results; calls `r_scripts/run_ancombc2_longevity.R` |
+| `longevity_ancombc2.py` | (iv) ANCOM-BC2 with sex as covariate (Table S3) and its agreement with the Mann-Whitney results; calls `r_scripts/run_ancombc2_longevity.R` |
 | `longevity_extra.py` | Fig. S4 heatmap (plots precomputed diet–microbiome correlations from `tableS4_diet_microbiome.csv`) and additional exploratory analyses (microbiome-age model, age-genus overlap, lifestyle vs age gap) |
 | `longevity_graphical_abstract.py` | Graphical abstract (values typed in from the results) |
 | `longevity_picrust2.py` | Fig. S5 / PICRUSt2 results: DS 60–69 vs RC 60–69 on the unrarefied and rarefied (10,000 reads) runs — NSTI, butyrate-synthesis KOs by route and summed, KO and pathway Mann-Whitney with BH-FDR, key pathways, and the three-group (DS young / DS 60–69 / RC 60–69) pathway classification; `--make-rarefied-input` writes the rarefied PICRUSt2 input |
@@ -143,6 +144,7 @@ python -m ml.longevity_fig2       # after longevity_ancombc2 (for the † marks)
 
 # Sensitivity analyses (Table S5) and ANCOM-BC2 (Table S3; requires R + ANCOMBC)
 python -m ml.longevity_table2
+python -m ml.longevity_permanova_rarefied
 python -m ml.longevity_table3
 python -m ml.longevity_table_s2
 python -m ml.longevity_table_s4   # run before longevity_extra (Fig. S4)
