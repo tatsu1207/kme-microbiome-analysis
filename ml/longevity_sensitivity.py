@@ -9,8 +9,10 @@ All analyses reuse the fixed set of 153 genera (>=10% prevalence across all
   (iii) sex-stratified tests and cohort x sex interaction (OLS on CLR)
   (iv)  restriction to the sampling years shared by both cohorts (2022, 2024)
   (v)   rarefaction to 10,000 genus-classified reads without replacement
-        (one random draw; counts vary by a few genera between seeds)
+        (one random draw; counts vary by a few genera between seeds — the
+        100-draw version reported in the revised manuscript is longevity_da_rarefied.py)
   (vi)  exclusion of the non-rural RC sites (Geumnam-dong, Nampyeong-eup)
+  (vii) exclusion of RC samples with < MIN_DEPTH reads (no DS sample is that shallow)
 
 (ii) ANCOM-BC2 is in longevity_ancombc2.py.
 
@@ -36,6 +38,7 @@ from ml.longevity_muan import _bray_curtis, _permanova, get_age_groups, load_all
 
 OUT = LONGEVITY_OUT
 RAREFY_DEPTH = 10_000
+MIN_DEPTH = 1_000
 SHARED_YEARS = ("22", "24")
 NON_RURAL_SITES = ("나주시 금남동", "나주시 남평읍")  # Geumnam-dong (urban), Nampyeong-eup (town)
 
@@ -194,6 +197,22 @@ def non_rural_excluded(meta, genus_clr, groups, genera, primary_df, primary_sig)
     return res, df
 
 
+def min_depth(meta, genus_clr, groups, genera, primary_df, primary_sig):
+    """(vii) Unrarefied primary test after dropping samples below MIN_DEPTH reads."""
+    depth = load_genus_counts().sum(axis=1).reindex(meta.index)
+    ok = depth >= MIN_DEPTH
+    rc = groups.index[(groups == "RC elderly") & ok]
+    ds = groups.index[(groups == "DS elderly") & ok]
+    df = mw_da(genus_clr, rc, ds, genera)
+    res = summarize(f"(vii) Samples with < {MIN_DEPTH:,} reads excluded", df, primary_sig, len(ds), len(rc))
+    m = primary_df[primary_df["genus"].isin(primary_sig)].merge(df, on="genus", suffixes=("", "_sub"))
+    res.update({"rc_excluded": int((groups == "RC elderly").sum() - len(rc)),
+                "ds_excluded": int((groups == "DS elderly").sum() - len(ds)),
+                "lost_genera": sorted(primary_sig - set(df.loc[df["q_value"] < 0.05, "genus"])),
+                "delta_corr_primary70": float(np.corrcoef(m["cliffs_delta"], m["cliffs_delta_sub"])[0, 1])})
+    return res, df
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     meta, genus_rel, _ = load_all_data()
@@ -220,6 +239,8 @@ def main():
     res, tables["rarefied"] = rarefied(meta, groups, genera, primary, primary_sig)
     summary.append(res)
     res, tables["non_rural_excluded"] = non_rural_excluded(meta, genus_clr, groups, genera, primary, primary_sig)
+    summary.append(res)
+    res, tables["min_depth"] = min_depth(meta, genus_clr, groups, genera, primary, primary_sig)
     summary.append(res)
 
     for name, df in tables.items():

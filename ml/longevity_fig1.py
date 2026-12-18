@@ -1,7 +1,7 @@
 """
 Longevity Village Analysis: Figure 1 (age distribution by cohort).
 
-Density histograms of age for the DS and RC cohorts (30 bins per cohort).
+Histograms of age (number of participants, 5-year bins) for the DS and RC cohorts.
 The sex ratio (66.4% vs 67.3% female; chi-square P printed below) is
 reported in Table 1 and the text rather than plotted.
 
@@ -9,6 +9,7 @@ Usage (set paths in ml/longevity_config.py first):
     cd /path/to/kme-microbiome-analysis
     python -m ml.longevity_fig1
 """
+import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
@@ -26,13 +27,16 @@ COHORT_COLORS = {"DS": "#4878CF", "RC": "#D65F5F"}
 def fig1(meta):
     cohort = meta["cohort"].map({"DS": "DS", "Muan": "RC"})
     fig, ax = plt.subplots(figsize=(7, 5))
-    for name in ("DS", "RC"):
+    bins = np.arange(20, 110, 5)
+    for name in ("RC", "DS"):  # DS drawn last so the 60-75 overlap stays visible
         ages = meta.loc[cohort == name, "age"]
-        ax.hist(ages, bins=30, density=True, alpha=0.6, color=COHORT_COLORS[name],
+        ax.hist(ages, bins=bins, histtype="stepfilled", alpha=0.45, color=COHORT_COLORS[name])
+        ax.hist(ages, bins=bins, histtype="step", linewidth=1.5, color=COHORT_COLORS[name],
                 label=f"{name} (n={len(ages):,})")
+    h, l = ax.get_legend_handles_labels()
+    ax.legend(h[::-1], l[::-1])
     ax.set_xlabel("Age (years)")
-    ax.set_ylabel("Density")
-    ax.legend()
+    ax.set_ylabel("Number of participants")
     plt.tight_layout()
     fig.savefig(OUT / "fig1_age_distribution.png", dpi=300)
     fig.savefig(OUT / "fig1_age_distribution.pdf")
