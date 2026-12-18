@@ -2,7 +2,7 @@
 Longevity Village Analysis: differential abundance under repeated rarefaction
 (response to review, 2026-12).
 
-Replaces the single-draw rarefaction of sensitivity analysis (v) with N_ITER
+Replaces the single-draw rarefaction of sensitivity analysis (i) with N_ITER
 draws: genus-classified reads rarefied to 10,000 without replacement, then the
 primary test (Mann-Whitney U on CLR, BH-FDR across the fixed prevalent-genus set)
 RC vs DS adults aged 60+, repeated per draw.
